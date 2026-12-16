@@ -17,7 +17,6 @@ import java.time.Instant;
 @Builder
 public class ShortUrl {
 
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,7 +31,7 @@ public class ShortUrl {
     @Column(nullable =false)
     private Instant createdAt=Instant.now();
 
-
-
-
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean active = true;
 }

@@ -18,7 +18,6 @@ public class UrlController {
 
     private ShortUrlRepository shortUrlRepository;
 
-
     private Base62Converter base62Converter;
 
     public UrlController(ShortUrlRepository shortUrlRepository,Base62Converter base62Converter) {
@@ -31,8 +30,6 @@ public class UrlController {
 
         String originalUrl=request.get("originalUrl");
         String customAlias=request.get("customAlias");
-        // hariprasanth-jcode/inforepo
-        // link1
         String shortCode="";
         if(customAlias!=null && !customAlias.isEmpty()){
             customAlias=customAlias.trim();
@@ -41,7 +38,6 @@ public class UrlController {
                 throw new IllegalArgumentException("Custom alias already exists");
             }
             shortCode=customAlias;
-
         }
 
         ShortUrl shortUrl=ShortUrl.builder()
@@ -52,44 +48,28 @@ public class UrlController {
         ShortUrl saved = shortUrlRepository.save(shortUrl);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-       // String shortCode= UUID.randomUUID().toString().substring(0,6);
-
-//        String shortCode = base62Converter.generateRandomCode(7);
-//        ShortUrl shortUrl = ShortUrl.builder()
-//                .originalUrl(originalUrl)
-//                .shortCode(shortCode)
-//                .build();
-
-       // ShortUrl urlSaved = shortUrlRepository.save(shortUrl);
-
-       // return ResponseEntity.status(HttpStatus.CREATED).body(urlSaved);
     }
 
-// http://localhost:9095/api/urls/l2Zjyxs
     @GetMapping("/{shortCode}")
     public ResponseEntity<?> redirectHortUrl(@PathVariable String shortCode){
-//        Optional<ShortUrl> optionalShortUrl = shortUrlRepository.findByShortCode(shortCode);
-//
-//        if(optionalShortUrl.isPresent()){
-//            ShortUrl shortUrl = optionalShortUrl.get();
-//            // 302
-//            return ResponseEntity.status(HttpStatus.FOUND)
-//                    .location(URI.create(shortUrl.getOriginalUrl())).build();
-//
-//        }else{
-//            // 404
-//            return ResponseEntity.notFound().build();
-//        }
-
         return shortUrlRepository.findByShortCode(shortCode)
-                .map(
-                   shortUrl->{
-                       return ResponseEntity.
-                               status(HttpStatus.FOUND)
-                               .location(URI.create(shortUrl.getOriginalUrl()))
-                               .build();
-                   }
-                ).orElseGet(()->ResponseEntity.notFound().build());
+                .filter(ShortUrl::isActive)
+                .map(shortUrl -> ResponseEntity
+                        .status(HttpStatus.FOUND)
+                        .location(URI.create(shortUrl.getOriginalUrl()))
+                        .build())
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @DeleteMapping("/{shortCode}")
+    public ResponseEntity<?> deactivateUrl(@PathVariable String shortCode){
+        Optional<ShortUrl> shortUrl = shortUrlRepository.findByShortCode(shortCode);
+        if (shortUrl.isPresent()) {
+            ShortUrl url = shortUrl.get();
+            url.setActive(false);
+            shortUrlRepository.save(url);
+            return ResponseEntity.ok("deactive");
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("not found");
+    }
 }
